@@ -180,6 +180,7 @@ export default function MapApp({
 
   return (
     <div className="app-shell">
+      <h1 className="sr-only">Toalete publice din România — hartă</h1>
       <header className="topbar">
         <SearchBox
           value={query}
@@ -191,7 +192,13 @@ export default function MapApp({
           onPick={applySuggestion}
         />
         <div className="topbar-actions">
-          <button type="button" className="icon-btn" onClick={locateMe} title="Lângă mine">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={locateMe}
+            title="Lângă mine"
+            aria-label="Lângă mine"
+          >
             <Crosshair size={16} />
           </button>
           <button
@@ -208,7 +215,7 @@ export default function MapApp({
 
       {locateError ? <p className="banner warn">{locateError}</p> : null}
 
-      <div className={`workspace${listOpen ? " is-list-open" : ""}`}>
+      <main className={`workspace${listOpen ? " is-list-open" : ""}`}>
         <aside className={`panel${listOpen ? " is-open" : ""}`} aria-hidden={!listOpen}>
           <div className="panel-head">
             <p className="stats-line">
@@ -298,7 +305,7 @@ export default function MapApp({
             onFlyComplete={() => setFlyTo(null)}
           />
         </section>
-      </div>
+      </main>
     </div>
   );
 }
@@ -312,7 +319,7 @@ function ToiletDetails({ toilet, onBack }: { toilet: Toilet; onBack: () => void 
       <p className="status" data-status={toilet.status}>
         {toiletStatusLabels[toilet.status]}
       </p>
-      {toilet.photo ? <img src={toilet.photo} alt="" className="details-photo" /> : null}
+      {toilet.photo ? <DetailsPhoto src={toilet.photo} alt={`${toilet.name}, ${toilet.city}`} /> : null}
       <h2>{toilet.name}</h2>
       <p className="place">
         {toilet.address ? `${toilet.address}, ` : ""}
@@ -355,6 +362,23 @@ function ToiletDetails({ toilet, onBack }: { toilet: Toilet; onBack: () => void 
         Deschide în Google Maps
       </a>
     </article>
+  );
+}
+
+function DetailsPhoto({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    // Eroarea poate apărea înainte de hidratare, când onError nu e încă atașat.
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0) setFailed(true);
+  }, [src]);
+
+  if (failed) return null;
+  // Dacă fișierul lipsește de pe server, ascundem imaginea în loc să afișăm o poză ruptă.
+  return (
+    <img ref={ref} src={src} alt={alt} className="details-photo" onError={() => setFailed(true)} />
   );
 }
 

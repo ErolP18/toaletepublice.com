@@ -146,6 +146,7 @@ export default function SearchBox({
         }}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
+        role="combobox"
         aria-label={ariaLabel}
         aria-autocomplete="list"
         aria-expanded={showList}
