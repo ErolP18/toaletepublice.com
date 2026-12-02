@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AttributionControl,
   Map as MapLibreMap,
@@ -76,6 +76,7 @@ export default function MapView({
   const onFlyCompleteRef = useRef(onFlyComplete);
   const addModeRef = useRef(addMode);
   const flyToRef = useRef(flyTo);
+  const [unsupported, setUnsupported] = useState(false);
 
   onSelectRef.current = onSelect;
   onMapClickRef.current = onMapClick;
@@ -87,17 +88,27 @@ export default function MapView({
     if (!containerRef.current || mapRef.current) return;
 
     ensureMapLibreWorker();
-    const map = new MapLibreMap({
-      container: containerRef.current,
-      style: MAP_STYLES[styleId].url,
-      center: ROMANIA_CENTER,
-      zoom: 6.2,
-      minZoom: 5.5,
-      maxZoom: 19,
-      maxBounds: ROMANIA_MAX_BOUNDS,
-      attributionControl: false,
-      cooperativeGestures: false,
-    });
+    let map: MapLibreMap;
+    try {
+      map = new MapLibreMap({
+        container: containerRef.current,
+        style: MAP_STYLES[styleId].url,
+        center: ROMANIA_CENTER,
+        zoom: 6.2,
+        minZoom: 5.5,
+        maxZoom: 19,
+        maxBounds: ROMANIA_MAX_BOUNDS,
+        attributionControl: false,
+        cooperativeGestures: false,
+      });
+    } catch (error) {
+      // Fără WebGL2 (browsere vechi, accelerare grafică oprită) MapLibre aruncă la creare;
+      // fără try/catch toată pagina cădea în ecranul de eroare Next.
+      console.warn("Harta nu poate fi afișată:", error);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUnsupported(true);
+      return;
+    }
 
     map.addControl(
       new NavigationControl({ visualizePitch: false, showCompass: false }),
@@ -203,6 +214,17 @@ export default function MapView({
     const canvas = mapRef.current?.getCanvas();
     if (canvas) canvas.style.cursor = addMode ? "crosshair" : "";
   }, [addMode]);
+
+  if (unsupported) {
+    return (
+      <div className="map-canvas map-skeleton map-unsupported" role="status">
+        <p>
+          Harta nu poate fi afișată în acest browser (lipsește WebGL2). Lista toaletelor rămâne
+          disponibilă din butonul de listă.
+        </p>
+      </div>
+    );
+  }
 
   return <div ref={containerRef} className="map-canvas" />;
 }
