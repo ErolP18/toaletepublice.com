@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { adminBasePath, isUnderPath } from "@/lib/admin-path";
 import { sessionCookie, verifySessionToken } from "@/lib/auth";
+import { requestHost } from "@/lib/origin";
+import { parseToiletPath } from "@/lib/toilet-url";
 import { updateSupabaseSession } from "@/lib/supabase/session";
 
 function copyCookies(from: NextResponse, to: NextResponse) {
@@ -25,7 +27,28 @@ function notFound() {
   );
 }
 
+const CANONICAL_HOST = "toaletepublice.com";
+
+const INVALID_TOILET_HTML = `<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Pagina nu există — Toalete Publice</title><style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;padding:24px 16px;text-align:center;font-family:"IBM Plex Sans","Segoe UI",sans-serif;background:#f4efe4;color:#17211f}h1{margin:0;font-size:1.6rem;font-weight:600}a{color:#f4efe4;background:#1b4d46;padding:12px 16px;border-radius:4px;text-decoration:none;justify-self:center}</style></head><body><h1>Pagina nu există</h1><p>Linkul către această toaletă nu este valid.</p><a href="/">Înapoi la hartă</a></body></html>`;
+
 export async function proxy(request: NextRequest) {
+  // www.toaletepublice.com servea aceeași pagină cu 200 (conținut duplicat): redirect permanent.
+  if (requestHost(request).split(":")[0].toLowerCase() === `www.${CANONICAL_HOST}`) {
+    const target = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, `https://${CANONICAL_HOST}`);
+    return NextResponse.redirect(target, 308);
+  }
+
+  // /t/<ceva invalid>: 404 real. Pagina /t/[id] e parțial prerandată și începe streamingul
+  // cu 200 înainte ca notFound() să ruleze, deci verificarea de format se face aici.
+  if (request.nextUrl.pathname.startsWith("/t/") && !parseToiletPath(request.nextUrl.pathname)) {
+    return noIndex(
+      new NextResponse(INVALID_TOILET_HTML, {
+        status: 404,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      }),
+    );
+  }
+
   const baseResponse = await updateSupabaseSession(request);
   const { pathname } = request.nextUrl;
   const base = adminBasePath();
