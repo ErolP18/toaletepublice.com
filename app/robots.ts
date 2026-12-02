@@ -1,13 +1,14 @@
 import type { MetadataRoute } from "next";
-import { adminBasePath } from "@/lib/admin-path";
 
+// Calea reală a panoului de administrare (NEXT_PUBLIC_ADMIN_PATH) nu se pune aici:
+// robots.txt e public și ar dezvălui adresa panoului. Panoul trimite oricum
+// X-Robots-Tag: noindex din proxy.ts.
 export default function robots(): MetadataRoute.Robots {
-  const admin = adminBasePath();
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: [...new Set(["/admin", "/admin/", admin, `${admin}/`, "/api/admin"])],
+      disallow: ["/admin", "/api/admin"],
     },
     sitemap: "https://toaletepublice.com/sitemap.xml",
   };
