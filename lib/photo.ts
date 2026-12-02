@@ -1,4 +1,4 @@
-import { mkdir, unlink, writeFile, readFile } from "node:fs/promises";
+import { access, mkdir, unlink, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -79,4 +79,20 @@ export async function readToiletPhoto(filename: string) {
     }
   }
   return null;
+}
+
+/** True dacă poza unei toalete există pe disc (pentru og:image / date structurate). */
+export async function toiletPhotoExists(publicPath: string | null | undefined) {
+  if (!isUploadPath(publicPath)) return false;
+  const name = path.basename(publicPath);
+  if (!FILE_PATTERN.test(name)) return false;
+  for (const dir of UPLOAD_DIRS) {
+    try {
+      await access(/*turbopackIgnore: true*/ path.join(dir, name));
+      return true;
+    } catch {
+      continue;
+    }
+  }
+  return false;
 }

@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   description:
     "Harta toaletelor publice din România. Străzi, orașe și puncte exacte, pe date OpenStreetMap.",
   applicationName: "toaletepublice.com",
-  alternates: { canonical: "/" },
   icons: { icon: "/icon.svg" },
   openGraph: {
     title: "Toalete Publice — Harta României",
